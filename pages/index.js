@@ -64,7 +64,7 @@ export default function Home() {
       </Head>
       {value ? <Modal></Modal> : null}
       {/* Search */}
-      <div className="max-w-7xl mx-auto flex flex-col min-h-screen">
+      <div className="w-full min-h-screen flex flex-col">
         <div className="flex-grow">
           <div className="w-full bg-blue-800 h-20 flex flex-col items-center justify-center text-white py-16 gap-y-2">
             <h1 className="text-2xl font-semibold font-voces">Definr</h1>
@@ -172,11 +172,11 @@ export default function Home() {
               </div>
             </span>
           </a>
-          <span class="flex flex-wrap justify-center px-16 items-center">
-            <p class="mr-1">Copyright</p>
-            <p class="text-lg mr-1 flex">©</p>
-            <p class="mr-1">2023 Definr.</p>
-            <p class="">All rights reserved.</p>
+          <span className="flex flex-wrap justify-center px-16 items-center">
+            <p className="mr-1">Copyright</p>
+            <p className="text-lg mr-1 flex">©</p>
+            <p className="mr-1">2023 Definr.</p>
+            <p className="">All rights reserved.</p>
           </span>
         </div>
       </div>
