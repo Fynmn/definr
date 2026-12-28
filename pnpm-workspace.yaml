@@ -1,0 +1,3 @@
+overrides:
+  # Next pins a PostCSS version with known advisories.
+  "next>postcss": "^8.5.23"

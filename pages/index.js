@@ -278,6 +278,7 @@ export default function Home({ entry, isHome, remark }) {
               <label htmlFor="word">Look up</label>
               <input
                 id="word"
+                name="word"
                 ref={inputRef}
                 type="text"
                 value={input}
