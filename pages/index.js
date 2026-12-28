@@ -71,7 +71,9 @@ function Entry({ entry, isHome }) {
     const url = `${window.location.origin}/?word=${encodeURIComponent(word)}`;
     const text = `${word}: ${(joke ? joke.senses : real)[0]}`;
     try {
-      if (navigator.share) {
+      // Desktop browsers have a share sheet too, but copying is more use there.
+      const isTouch = window.matchMedia("(pointer: coarse)").matches;
+      if (navigator.share && isTouch) {
         await navigator.share({ title: `${word} · Definr`, text, url });
       } else {
         await navigator.clipboard.writeText(`${text}\n${url}`);
