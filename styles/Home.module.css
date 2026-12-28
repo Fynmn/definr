@@ -143,6 +143,17 @@
 }
 .random:hover { background: var(--cloth-deep); }
 
+.disclaimer {
+  max-width: 17em;
+  margin-top: 32px;
+  font-family: "Reenie Beanie", cursive;
+  font-size: 30px;
+  line-height: 1;
+  color: #b23a2b;
+  transform: rotate(-1.5deg);
+  transform-origin: 0 50%;
+}
+
 /* Thumb index, cut into the edge of the pages */
 .tabs {
   flex: none;

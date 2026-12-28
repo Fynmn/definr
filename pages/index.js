@@ -5,7 +5,7 @@ import { useRouter } from "next/router";
 import { FaGithub } from "react-icons/fa";
 import Ibid from "../components/Ibid";
 import ibidSays from "../src/ibidSays";
-import { lookup, normalize, randomWord } from "../lib/dictionary";
+import { lookup, normalize, progress, randomWord } from "../lib/dictionary";
 import styles from "../styles/Home.module.css";
 
 const HOME_WORD = "dictionary";
@@ -41,6 +41,7 @@ export async function getServerSideProps({ query, req }) {
       entry,
       origin: `${protocol}://${host}`,
       isHome: !word,
+      progress,
       remark: lines[Math.floor(Math.random() * lines.length)],
     },
   };
@@ -162,7 +163,7 @@ function Missing({ entry }) {
   );
 }
 
-export default function Home({ entry, isHome, remark, origin }) {
+export default function Home({ entry, isHome, progress, remark, origin }) {
   const router = useRouter();
   const inputRef = useRef(null);
   const [input, setInput] = useState("");
@@ -323,6 +324,12 @@ export default function Home({ entry, isHome, remark, origin }) {
             >
               Open the book anywhere
             </Link>
+
+            <p className={styles.disclaimer}>
+              Disclaimer: {progress.done.toLocaleString("en-US")} words done.{" "}
+              {progress.left.toLocaleString("en-US")} to go. He’s a tortoise.
+              Manage your expectations.
+            </p>
           </main>
 
           <nav className={styles.tabs} aria-label="Random word by letter">
