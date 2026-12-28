@@ -15,6 +15,15 @@ const SOUND_SETTING = "definr-key-sounds";
 const LETTERS = "abcdefghijklmnopqrstuvwxyz".split("");
 
 const cardPath = (word) => `/api/card?word=${encodeURIComponent(word)}`;
+// Counted here rather than on page load, so shared links and crawlers don't
+// count. If it fails, the lookup carries on without it.
+const countSearch = (word) =>
+  fetch("/api/search", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ word }),
+    keepalive: true,
+  }).catch(() => {});
 const wordHref = (word) => ({ pathname: "/", query: { word } });
 
 export async function getServerSideProps({ query, req }) {
@@ -238,6 +247,7 @@ export default function Home({ entry, isHome, progress, remark, origin }) {
     e.preventDefault();
     const word = input.trim();
     if (word) {
+      countSearch(word);
       router.push(wordHref(word));
       return;
     }

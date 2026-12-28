@@ -1,0 +1,29 @@
+.page {
+  max-width: 560px;
+  margin: 40px auto;
+  padding: 36px 32px 40px;
+  background: var(--paper);
+  border-radius: 4px;
+  font-size: 19px;
+  line-height: 1.45;
+}
+.page h1 {
+  font-family: "Old Standard TT", serif;
+  font-weight: 700;
+  font-size: clamp(52px, 12vw, 88px);
+  line-height: 1;
+}
+.page p { margin-top: 10px; color: var(--ink-soft); }
+.page table { width: 100%; margin-top: 32px; }
+.page caption { text-align: left; font-weight: 700; font-size: 22px; }
+.page th { text-align: left; font-weight: 400; font-style: italic; color: var(--ink-soft); }
+.page td { overflow-wrap: anywhere; }
+.page th, .page td { padding: 7px 0; border-bottom: 1px solid var(--rule); }
+.page th:last-child, .page td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .page { margin: 12px; padding: 24px 20px 32px; }
+}
