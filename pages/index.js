@@ -2,14 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { FaGithub } from "react-icons/fa";
+import { FaGithub, FaVolumeMute, FaVolumeUp } from "react-icons/fa";
 import Ibid from "../components/Ibid";
 import ibidSays from "../src/ibidSays";
 import { lookup, normalize, progress, randomWord } from "../lib/dictionary";
+import useKeySounds from "../lib/keySounds";
 import styles from "../styles/Home.module.css";
 
 const HOME_WORD = "dictionary";
 const NAP_AFTER_MS = 45000;
+const SOUND_SETTING = "definr-key-sounds";
 const LETTERS = "abcdefghijklmnopqrstuvwxyz".split("");
 
 const cardPath = (word) => `/api/card?word=${encodeURIComponent(word)}`;
@@ -172,6 +174,28 @@ export default function Home({ entry, isHome, progress, remark, origin }) {
   const [pokes, setPokes] = useState(0);
   // Something Ibid says over the entry's own remark, until the next lookup.
   const [interjection, setInterjection] = useState(null);
+  // Null until the saved choice is read, so a muted visitor downloads nothing.
+  const [sound, setSound] = useState(null);
+  useKeySounds(sound === true);
+
+  useEffect(() => {
+    let saved;
+    try {
+      saved = localStorage.getItem(SOUND_SETTING);
+    } catch {
+      // Storage is blocked. Sounds start on, as for a first visit.
+    }
+    setSound(saved !== "off");
+  }, []);
+
+  const toggleSound = () => {
+    setSound(!sound);
+    try {
+      localStorage.setItem(SOUND_SETTING, sound ? "off" : "on");
+    } catch {
+      // It still applies until the page closes.
+    }
+  };
 
   useEffect(() => {
     setInterjection(null);
@@ -275,6 +299,19 @@ export default function Home({ entry, isHome, progress, remark, origin }) {
               <Link href="/">Definr</Link>
             </h1>
             <p>A dictionary, against its better judgement</p>
+            <button
+              type="button"
+              className={styles.sound}
+              aria-pressed={sound !== false}
+              onClick={toggleSound}
+            >
+              {sound === false ? (
+                <FaVolumeMute aria-hidden="true" />
+              ) : (
+                <FaVolumeUp aria-hidden="true" />
+              )}
+              Key sounds
+            </button>
           </div>
           <div className={styles.perch}>
             <p className={styles.says} aria-live="polite">
@@ -308,7 +345,9 @@ export default function Home({ entry, isHome, progress, remark, origin }) {
                 placeholder="a word, if you must"
                 onChange={(e) => setInput(e.target.value)}
               />
-              <button type="submit">Search</button>
+              <button type="submit" data-key="Enter">
+                Search
+              </button>
             </form>
 
             {entry.found ? (
@@ -336,6 +375,7 @@ export default function Home({ entry, isHome, progress, remark, origin }) {
             {LETTERS.map((letter) => (
               <Link
                 key={letter}
+                data-key={`Key${letter.toUpperCase()}`}
                 prefetch={false}
                 href={{
                   pathname: "/",

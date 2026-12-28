@@ -13,6 +13,27 @@
   outline-offset: 3px;
 }
 
+/* Things you can press stand on a visible edge, and sink when pressed. */
+.sound,
+.search button,
+.actions button,
+.actions a,
+.random {
+  --depth: 4px;
+  box-shadow: 0 var(--depth) 0 var(--edge);
+  transition: transform 0.07s, box-shadow 0.07s;
+  touch-action: manipulation;
+  user-select: none;
+}
+.sound:active,
+.search button:active,
+.actions button:active,
+.actions a:active,
+.random:active {
+  transform: translateY(calc(var(--depth) - 1px));
+  box-shadow: 0 1px 0 var(--edge);
+}
+
 /* Masthead: Ibid stands on the top edge of the page. */
 .masthead {
   display: flex;
@@ -31,6 +52,20 @@
   color: var(--gilt);
 }
 .title p { margin-top: 10px; font-size: 18px; line-height: 1.3; }
+.sound {
+  --edge: #0f1d4d;
+  --depth: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 6px 12px;
+  border-radius: 3px;
+  background: var(--cloth-deep);
+  font-size: 16px;
+}
+.sound[aria-pressed="true"] svg { color: var(--gilt); }
+.sound[aria-pressed="false"] { color: #b9c2e4; }
 
 .perch {
   position: relative;
@@ -47,7 +82,14 @@
   font-size: 29px;
   line-height: 0.95;
 }
-.mascot { display: block; width: 100%; cursor: pointer; }
+.mascot {
+  display: block;
+  width: 100%;
+  cursor: pointer;
+  transform-origin: 50% 93%;
+  transition: transform 0.12s;
+}
+.mascot:active { transform: scale(1.02, 0.95); }
 
 /* The book */
 .book { position: relative; flex: 1; display: flex; }
@@ -78,12 +120,16 @@
 }
 .search input::placeholder { color: #77746a; }
 .search button {
+  --edge: var(--cloth-deep);
+  margin-bottom: 8px;
+  border-radius: 3px;
+  background: var(--pencil);
+  color: #fff;
   font-weight: 700;
   font-size: 18px;
-  color: var(--pencil);
-  padding: 10px 0 10px 10px;
+  padding: 8px 16px;
 }
-.search button:hover { color: var(--ink); }
+.search button:hover { background: var(--cloth); }
 
 /* An entry */
 .entry { padding: 44px 0 36px; max-width: 36em; }
@@ -118,22 +164,25 @@
 .suggestions a:hover { text-decoration-thickness: 2px; }
 .suggestions { margin-top: 14px; font-size: 25px; line-height: 1.6; }
 
-.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.actions { display: flex; flex-wrap: wrap; gap: 16px 12px; margin-top: 32px; }
 .actions button,
 .actions a {
+  --edge: var(--ink);
+  background: #fbfaf4;
   border: 1.5px solid var(--ink);
   border-radius: 3px;
   padding: 9px 16px;
   font-size: 17px;
 }
 .actions button:hover,
-.actions a:hover { background: var(--ink); color: var(--paper); }
+.actions a:hover { background: #fff; }
 .actions:empty { display: none; }
 
 .real { margin-top: 24px; border-top: 1px solid var(--rule); color: var(--ink-soft); }
 .real .sense { font-size: 18px; margin-top: 12px; }
 
 .random {
+  --edge: var(--cloth-deep);
   display: inline-block;
   background: var(--pencil);
   color: #fff;
@@ -141,7 +190,7 @@
   padding: 12px 20px;
   font-size: 18px;
 }
-.random:hover { background: var(--cloth-deep); }
+.random:hover { background: var(--cloth); }
 
 .disclaimer {
   max-width: 17em;
@@ -181,6 +230,7 @@
   transition: margin 0.15s;
 }
 .tabs a:hover { margin-left: 0; }
+.tabs a:active { margin-left: 8px; box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.5); transition: none; }
 .tabs a[aria-current] { background: var(--pencil); color: #fff; margin-left: 0; }
 
 .footer {
@@ -226,8 +276,10 @@
     border-radius: 0 0 4px 4px;
   }
   .tabs a { margin: 0; min-height: 36px; max-height: none; border: 0; border-radius: 16px 16px 0 0; }
+  .tabs a:active { margin: 0; transform: translateY(3px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tabs a { transition: none; }
+  .tabs a, .mascot { transition: none; }
+  .mascot:active { transform: none; }
 }
