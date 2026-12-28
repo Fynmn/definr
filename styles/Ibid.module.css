@@ -1,0 +1,44 @@
+.ibid {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.shadow { fill: #000; opacity: 0.22; }
+.crease { fill: none; stroke: #5F6D36; stroke-width: 2; stroke-linecap: round; }
+.mouth { fill: none; stroke: #3F4923; stroke-width: 2.6; stroke-linecap: round; }
+.brow { fill: none; stroke: #5F6D36; stroke-width: 3.4; stroke-linecap: round; transition: transform 0.4s; }
+.head, .limbs, .shell { transition: transform 0.55s cubic-bezier(0.5, 0, 0.2, 1); }
+.pupils { transition: transform 0.4s; }
+
+/* The lids never open past halfway. He is awake, but not on purpose. */
+.lids { fill: #84954F; transition: transform 0.4s; animation: blink 6.5s infinite; }
+
+@keyframes blink {
+  0%, 93%, 100% { transform: translateY(0); }
+  95%, 97.5% { transform: translateY(14px); }
+}
+
+.unimpressed .browRight { transform: translateY(-7px); }
+.unimpressed .pupils { transform: translate(-3px, -1px); }
+.unimpressed .lids { transform: translateY(3px); animation: none; }
+
+.asleep .lids { transform: translateY(14px); animation: none; }
+.asleep .head { transform: translate(3px, 12px) rotate(-4deg); }
+
+.hiding .head { transform: translate(104px, 42px) scale(0.7); transform-origin: 70px 90px; }
+.hiding .limbs { transform: scale(0.3); transform-origin: 180px 170px; }
+.hiding .shell { transform: translateY(27px); }
+
+.zs { opacity: 0; fill: #F3F2EA; font-family: "Old Standard TT", serif; font-style: italic; }
+.asleep .zs { opacity: 1; animation: drift 3.5s ease-in-out infinite; }
+
+@keyframes drift {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ibid * { animation: none !important; transition: none !important; }
+}

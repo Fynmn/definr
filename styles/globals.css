@@ -1,5 +1,26 @@
-@import url("https://fonts.googleapis.com/css2?family=Voces&display=swap");
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  --cloth: #1f3788;
+  --cloth-deep: #172a6b;
+  --paper: #f3f2ea;
+  --rule: #c9c6b6;
+  --ink: #1d1c1a;
+  --ink-soft: #5c594f;
+  --pencil: #2f52c4;
+  --gilt: #e3b34c;
+}
+
+html {
+  color-scheme: light;
+  scrollbar-gutter: stable;
+  background: var(--cloth);
+}
+
+body {
+  background: var(--cloth);
+  color: var(--ink);
+  font-family: "Gentium Book Plus", Georgia, serif;
+}

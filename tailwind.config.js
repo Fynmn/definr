@@ -5,11 +5,7 @@ module.exports = {
     "./components/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
-    extend: {
-      fontFamily: {
-        voces: ["Voces", "sans-serif"],
-      },
-    },
+    extend: {},
   },
-  plugins: [require("daisyui")],
-}
+  plugins: [],
+};

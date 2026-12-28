@@ -1,184 +1,341 @@
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Head from "next/head";
-import data from "../src/data.json";
-import Modal from "../components/Modal";
-import { ModalContext } from "../contexts/ModalContext";
+import Link from "next/link";
+import { useRouter } from "next/router";
 import { FaGithub } from "react-icons/fa";
-import { GiRoundStar } from "react-icons/gi";
+import Ibid from "../components/Ibid";
+import ibidSays from "../src/ibidSays";
+import { lookup, normalize, randomWord } from "../lib/dictionary";
+import styles from "../styles/Home.module.css";
 
-export default function Home() {
-  var difflib = require("difflib");
+const HOME_WORD = "dictionary";
+const NAP_AFTER_MS = 45000;
+const LETTERS = "abcdefghijklmnopqrstuvwxyz".split("");
 
-  // function to output the meaning of the word that the user wants to search
-  // this function has a word parameter which takes in the word that the user wants to search
-  async function renderMeaning(word) {
-    // checks if the word is in our json file
-    if (Object.keys(data).includes(word)) {
-      return data[word];
-      // if not, it checks if the word has close matches
-    } else if (difflib.getCloseMatches(word, Object.keys(data)).length > 0) {
-      // asks the user if the user wanted to search for the closest match of the word
-      const ans = prompt(
-        "Do you mean " +
-          JSON.stringify(difflib.getCloseMatches(word, Object.keys(data))[0]) +
-          "? (Type 'yes' or 'no')"
-      );
-      // checks if the user responds, 'yes'
-      if (ans == "yes") {
-        setInput(difflib.getCloseMatches(word, Object.keys(data))[0]);
-        return data[difflib.getCloseMatches(word, Object.keys(data))[0]];
-        // checks if the user responds, 'no'
-      } else if (ans == "no") {
-        return ["The word you entered doesn't exist. Please double check it."];
-        // this executes if the user responds neither 'yes' or 'no'
-      } else {
-        return ["We didn't understand your entry. Please search again."];
-      }
-      // this executes if the word is not in the json file and doesn't have any close matches
-    } else {
-      return ["The word you entered doesn't exist. Please double check it."];
-    }
+const wordHref = (word) => ({ pathname: "/", query: { word } });
+
+export async function getServerSideProps({ query }) {
+  if (query.random) {
+    const letter = normalize(query.letter).slice(0, 1);
+    const word = randomWord({ letter, not: normalize(query.not) });
+    return {
+      redirect: {
+        destination: `/?word=${encodeURIComponent(word)}`,
+        permanent: false,
+      },
+    };
   }
 
-  const [input, setInput] = useState();
-  const [meaning, setMeaning] = useState();
-  const [nullInput, setNullInput] = useState(false);
-  const { value, setValue } = useContext(ModalContext);
+  const word = normalize(query.word);
+  const entry = lookup(word || HOME_WORD);
+  const lines =
+    ibidSays[
+      !word ? "home" : !entry.found ? "missing" : entry.joke ? "joke" : "real"
+    ];
+  return {
+    props: {
+      entry,
+      isHome: !word,
+      remark: lines[Math.floor(Math.random() * lines.length)],
+    },
+  };
+}
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (input && input.length > 0) {
-      const output = await renderMeaning(input.toLowerCase());
-      setMeaning(output);
-    } else {
-      // toggleValue();
-      setValue(true);
+function Senses({ senses }) {
+  if (senses.length === 1) return <p className={styles.sense}>{senses[0]}</p>;
+  return (
+    <ol className={styles.senses}>
+      {senses.map((sense, i) => (
+        <li key={i} className={styles.sense}>
+          {sense}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Entry({ entry, isHome }) {
+  const { word, joke, real } = entry;
+  const [showReal, setShowReal] = useState(false);
+  const [shareLabel, setShareLabel] = useState("Send this to someone");
+
+  const share = async () => {
+    const url = `${window.location.origin}/?word=${encodeURIComponent(word)}`;
+    const text = `${word}: ${(joke ? joke.senses : real)[0]}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${word} · Definr`, text, url });
+      } else {
+        await navigator.clipboard.writeText(`${text}\n${url}`);
+        setShareLabel("Copied. Go and bother them.");
+      }
+    } catch (err) {
+      // Closing the share sheet is a decision, not a failure.
+      if (err.name !== "AbortError") setShareLabel("That didn’t work. Sorry.");
     }
   };
 
   return (
+    <article className={styles.entry}>
+      <h2 className={styles.headword}>{word}</h2>
+      {joke && <p className={styles.pos}>{joke.pos}</p>}
+      <Senses senses={joke ? joke.senses : real} />
+
+      {joke?.ex && <p className={styles.example}>{joke.ex}</p>}
+      {joke?.ety && (
+        <p className={styles.small}>
+          <b>Origin.</b> {joke.ety}
+        </p>
+      )}
+      {joke?.see && (
+        <p className={styles.small}>
+          <b>See also</b>{" "}
+          {joke.see.map((w, i) => (
+            <span key={w}>
+              {i > 0 && ", "}
+              <Link href={wordHref(w)}>{w}</Link>
+            </span>
+          ))}
+        </p>
+      )}
+
+      <div className={styles.actions}>
+        {joke && real && (
+          <button
+            type="button"
+            aria-expanded={showReal}
+            onClick={() => setShowReal(!showReal)}
+          >
+            {showReal ? "Put it away" : "Fine. The real definition"}
+          </button>
+        )}
+        {!isHome && (
+          <button type="button" onClick={share}>
+            {shareLabel}
+          </button>
+        )}
+      </div>
+
+      {showReal && (
+        <div className={styles.real}>
+          <Senses senses={real} />
+        </div>
+      )}
+    </article>
+  );
+}
+
+function Missing({ entry }) {
+  const { word, suggestions } = entry;
+  return (
+    <article className={styles.entry}>
+      <h2 className={styles.headword}>{word}</h2>
+      <p className={styles.pos}>not a word</p>
+      {suggestions.length > 0 ? (
+        <>
+          <p className={styles.sense}>
+            You typed “{word}.” I’m not angry. Did you mean one of these?
+          </p>
+          <ul className={styles.suggestions}>
+            {suggestions.map((w) => (
+              <li key={w}>
+                <Link href={wordHref(w)}>{w}</Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className={styles.sense}>
+          I’ve looked. I have been through the whole book, and it isn’t in here,
+          and nothing like it is in here. Are you all right?
+        </p>
+      )}
+    </article>
+  );
+}
+
+export default function Home({ entry, isHome, remark }) {
+  const router = useRouter();
+  const inputRef = useRef(null);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [asleep, setAsleep] = useState(false);
+  const [pokes, setPokes] = useState(0);
+  // Something Ibid says over the entry's own remark, until the next lookup.
+  const [interjection, setInterjection] = useState(null);
+
+  useEffect(() => {
+    setInterjection(null);
+    setPokes(0);
+    setInput("");
+  }, [entry]);
+
+  useEffect(() => {
+    const start = () => setBusy(true);
+    const stop = () => setBusy(false);
+    router.events.on("routeChangeStart", start);
+    router.events.on("routeChangeComplete", stop);
+    router.events.on("routeChangeError", stop);
+    return () => {
+      router.events.off("routeChangeStart", start);
+      router.events.off("routeChangeComplete", stop);
+      router.events.off("routeChangeError", stop);
+    };
+  }, [router.events]);
+
+  useEffect(() => {
+    let timer;
+    const wake = () => {
+      setAsleep(false);
+      clearTimeout(timer);
+      timer = setTimeout(() => setAsleep(true), NAP_AFTER_MS);
+    };
+    const events = ["pointermove", "pointerdown", "keydown", "scroll"];
+    events.forEach((e) => window.addEventListener(e, wake, { passive: true }));
+    wake();
+    return () => {
+      clearTimeout(timer);
+      events.forEach((e) => window.removeEventListener(e, wake));
+    };
+  }, []);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const word = input.trim();
+    if (word) {
+      router.push(wordHref(word));
+      return;
+    }
+    const lines = ibidSays.empty.filter((line) => line !== interjection);
+    setInterjection(lines[Math.floor(Math.random() * lines.length)]);
+    inputRef.current?.focus();
+  };
+
+  const poke = () => {
+    const lines = ibidSays.poke;
+    setInterjection(lines[Math.min(pokes, lines.length - 1)]);
+    setPokes(pokes + 1);
+  };
+
+  const hiding = !entry.found || pokes >= ibidSays.poke.length;
+  const mood = hiding
+    ? "hiding"
+    : asleep
+    ? "asleep"
+    : interjection
+    ? "unimpressed"
+    : "idle";
+  const says =
+    mood === "asleep"
+      ? ibidSays.asleep[0]
+      : busy
+      ? "Hold on. I’m turning pages."
+      : interjection || remark;
+
+  const title = isHome
+    ? "Definr: a dictionary, against its better judgement"
+    : `${entry.word} · Definr`;
+  const description = entry.found
+    ? `${entry.word}: ${(entry.joke ? entry.joke.senses : entry.real)[0]}`
+    : "Not a word. Ibid has checked.";
+
+  return (
     <>
       <Head>
-        <link rel="icon" type="image/svg+xml" href="/assets/dictionary.png" />
-        <title>Definr</title>
+        <title>{title}</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="description" content={description} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
       </Head>
-      {value ? <Modal></Modal> : null}
-      {/* Search */}
-      <div className="w-full min-h-screen flex flex-col">
-        <div className="flex-grow">
-          <div className="w-full bg-blue-800 h-20 flex flex-col items-center justify-center text-white py-16 gap-y-2">
-            <h1 className="text-2xl font-semibold font-voces">Definr</h1>
-            <h2 className="font-light font-voces opacity-80">
-              Your Online Lexical Guide
-            </h2>
+
+      <div className={styles.desk}>
+        <header className={styles.masthead}>
+          <div className={styles.title}>
+            <h1>
+              <Link href="/">Definr</Link>
+            </h1>
+            <p>A dictionary, against its better judgement</p>
           </div>
-          <div className="mt-20 flex flex-col justify-center items-center">
-            <form
-              onSubmit={handleSubmit}
-              className="flex flex-row justify-center items-center space-x-2 px-8"
+          <div className={styles.perch}>
+            <p className={styles.says} aria-live="polite">
+              {says}
+            </p>
+            <button
+              type="button"
+              className={styles.mascot}
+              onClick={poke}
+              aria-label="Poke Ibid, the tortoise who writes this dictionary"
             >
-              {/* Input Field */}
+              <Ibid mood={mood} />
+            </button>
+          </div>
+        </header>
+
+        <div className={styles.book}>
+          <main className={styles.page}>
+            <form onSubmit={handleSubmit} className={styles.search} role="search">
+              <label htmlFor="word">Look up</label>
               <input
+                id="word"
+                ref={inputRef}
                 type="text"
-                placeholder="Enter a word to search"
-                className="font-voces input input-bordered input-primary w-full max-w-xs border-4 border-blue-800 p-2 placeholder-gray-400 placeholder-opacity-50"
+                value={input}
+                maxLength={60}
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck="false"
+                placeholder="a word, if you must"
                 onChange={(e) => setInput(e.target.value)}
               />
-              {/* Search Button */}
-              <input
-                type="submit"
-                value="Search"
-                className="font-voces w-52 p-2 rounded-lg text-white bg-blue-800 hover:bg-blue-800 active:bg-blue-900 focus:outline-none focus:ring focus:ring-blue-900"
-              />
+              <button type="submit">Search</button>
             </form>
-            {/* <Modal></Modal> */}
-          </div>
-          {/* End of Search */}
 
-          <div className="py-8 mb-16 px-8">
-            {meaning == null || input.length == 0 ? (
-              <div></div>
+            {entry.found ? (
+              <Entry key={entry.word} entry={entry} isHome={isHome} />
             ) : (
-              <div className="mb-4 flex justify-center items-center">
-                <div className="card bg-base-100 shadow-xl border-2 border-gray-100 w-96">
-                  <div className="card-body">
-                    <h2 className="font-voces card-title text-blue-800">
-                      {input && input}
-                    </h2>
-                  </div>
-                </div>
-              </div>
+              <Missing entry={entry} />
             )}
 
-            {/* Meaning */}
-            {meaning == null || input.length == 0 ? (
-              <div></div>
-            ) : (
-              <div className="flex justify-center items-center">
-                <div className="card w-96 bg-base-100 shadow-xl border-2 border-gray-100">
-                  <div className="card-body">
-                    {input && input ? (
-                      meaning &&
-                      meaning.map((meaning, i) =>
-                        meaning ===
-                        "The word you entered doesn't exist. Please double check it." ? (
-                          <div className="flex flex-row">
-                            <div key={i} className="font-voces text-red-500">
-                              {meaning}
-                            </div>
-                          </div>
-                        ) : meaning ==
-                          "We didn't understand your entry. Please search again." ? (
-                          <div className="flex flex-row">
-                            <div key={i} className="font-voces text-red-500">
-                              {meaning}
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="flex flex-row">
-                            <div className="font-voces text-blue-800 font-bold">
-                              {i + 1}&nbsp;
-                            </div>
-                            <div key={i} className="font-voces">
-                              {meaning}
-                            </div>
-                          </div>
-                        )
-                      )
-                    ) : (
-                      <div></div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-          {/* End of Meaning */}
+            <Link
+              className={styles.random}
+              href={{ pathname: "/", query: { random: 1, not: entry.word } }}
+              prefetch={false}
+            >
+              Open the book anywhere
+            </Link>
+          </main>
+
+          <nav className={styles.tabs} aria-label="Random word by letter">
+            {LETTERS.map((letter) => (
+              <Link
+                key={letter}
+                prefetch={false}
+                href={{
+                  pathname: "/",
+                  query: { random: 1, letter, not: entry.word },
+                }}
+                aria-current={
+                  entry.word[0]?.toLowerCase() === letter ? "true" : undefined
+                }
+                aria-label={`A word beginning with ${letter.toUpperCase()}`}
+              >
+                {letter.toUpperCase()}
+              </Link>
+            ))}
+          </nav>
         </div>
 
-        <div className="w-full bg-blue-800 h-20 flex flex-col justify-center items-center gap-y-4 text-white py-24 sm:py-16">
-          <a href="https://github.com/Fynmn/definr" target="_blank">
-            <span className="flex flex-col sm:flex-row gap-y-1 sm:gap-y-0 justify-center items-center gap-x-1 hover:text-blue-200 active:animate-ping text-xs sm:text-base">
-              <div className="flex items-center gap-x-1">
-                <p>Give the repository of this project a</p>
-                <span className="text-yellow-400">
-                  <GiRoundStar />
-                </span>
-                <p>on</p>
-                <FaGithub />
-              </div>
-              <div>
-                <p>you amazing hooman 😎</p>
-              </div>
-            </span>
+        <footer className={styles.footer}>
+          <p>Written by Ibid, who was only covering for a week.</p>
+          <a
+            href="https://github.com/Fynmn/definr"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <FaGithub aria-hidden="true" /> Star it on GitHub, you amazing hooman
           </a>
-          <span className="flex flex-wrap justify-center px-16 items-center">
-            <p className="mr-1">Copyright</p>
-            <p className="text-lg mr-1 flex">©</p>
-            <p className="mr-1">2023 Definr.</p>
-            <p className="">All rights reserved.</p>
-          </span>
-        </div>
+        </footer>
       </div>
     </>
   );
