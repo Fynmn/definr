@@ -119,13 +119,15 @@
 .suggestions { margin-top: 14px; font-size: 25px; line-height: 1.6; }
 
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
-.actions button {
+.actions button,
+.actions a {
   border: 1.5px solid var(--ink);
   border-radius: 3px;
   padding: 9px 16px;
   font-size: 17px;
 }
-.actions button:hover { background: var(--ink); color: var(--paper); }
+.actions button:hover,
+.actions a:hover { background: var(--ink); color: var(--paper); }
 .actions:empty { display: none; }
 
 .real { margin-top: 24px; border-top: 1px solid var(--rule); color: var(--ink-soft); }

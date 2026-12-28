@@ -12,9 +12,10 @@ const HOME_WORD = "dictionary";
 const NAP_AFTER_MS = 45000;
 const LETTERS = "abcdefghijklmnopqrstuvwxyz".split("");
 
+const cardPath = (word) => `/api/card?word=${encodeURIComponent(word)}`;
 const wordHref = (word) => ({ pathname: "/", query: { word } });
 
-export async function getServerSideProps({ query }) {
+export async function getServerSideProps({ query, req }) {
   if (query.random) {
     const letter = normalize(query.letter).slice(0, 1);
     const word = randomWord({ letter, not: normalize(query.not) });
@@ -32,9 +33,13 @@ export async function getServerSideProps({ query }) {
     ibidSays[
       !word ? "home" : !entry.found ? "missing" : entry.joke ? "joke" : "real"
     ];
+  // Chat apps need an absolute address for the preview image.
+  const { host } = req.headers;
+  const protocol = req.headers["x-forwarded-proto"] || "http";
   return {
     props: {
       entry,
+      origin: `${protocol}://${host}`,
       isHome: !word,
       remark: lines[Math.floor(Math.random() * lines.length)],
     },
@@ -114,6 +119,9 @@ function Entry({ entry, isHome }) {
             {shareLabel}
           </button>
         )}
+        <a href={cardPath(word)} download={`definr-${word}.png`}>
+          Save it as a picture
+        </a>
       </div>
 
       {showReal && (
@@ -154,7 +162,7 @@ function Missing({ entry }) {
   );
 }
 
-export default function Home({ entry, isHome, remark }) {
+export default function Home({ entry, isHome, remark, origin }) {
   const router = useRouter();
   const inputRef = useRef(null);
   const [input, setInput] = useState("");
@@ -232,6 +240,8 @@ export default function Home({ entry, isHome, remark }) {
       ? "Hold on. I’m turning pages."
       : interjection || remark;
 
+  // A misspelling gets the plain card, so nobody can put their own text on one.
+  const card = origin + cardPath(entry.found ? entry.word : HOME_WORD);
   const title = isHome
     ? "Definr: a dictionary, against its better judgement"
     : `${entry.word} · Definr`;
@@ -247,6 +257,14 @@ export default function Home({ entry, isHome, remark }) {
         <meta name="description" content={description} />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
+        <meta property="og:site_name" content="Definr" />
+        <meta property="og:type" content="website" />
+        <meta property="og:image" content={card} />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={description} />
+        <meta name="twitter:card" content="summary_large_image" />
       </Head>
 
       <div className={styles.desk}>

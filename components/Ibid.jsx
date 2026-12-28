@@ -1,31 +1,44 @@
 import styles from "../styles/Ibid.module.css";
 
+const CREASE = {
+  fill: "none",
+  stroke: "#5F6D36",
+  strokeWidth: 2,
+  strokeLinecap: "round",
+};
+const BROW = { ...CREASE, strokeWidth: 3.4 };
+const MOUTH = { ...CREASE, stroke: "#3F4923", strokeWidth: 2.6 };
+
 // Ibid, the lexicographer. A tortoise whose shell is an open dictionary, left
 // face-down to keep someone's place.
+//
+// His colours are SVG attributes, not CSS, because the share card (pages/api/card)
+// draws him without a stylesheet. The CSS only handles moods and movement.
 //
 // mood: "idle" | "unimpressed" | "asleep" | "hiding"
 export default function Ibid({ mood = "idle", className = "" }) {
   return (
     <svg
+      xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 300 220"
       className={`${styles.ibid} ${styles[mood]} ${className}`}
       aria-hidden="true"
     >
-      <ellipse cx="172" cy="204" rx="112" ry="8" className={styles.shadow} />
+      <ellipse cx="172" cy="204" rx="112" ry="8" fill="#000" opacity="0.22" />
 
       <g className={styles.limbs}>
         <path d="M252 172 Q276 174 284 190 Q264 192 246 184 Z" fill="#78884A" />
         <path d="M212 160 h34 v34 q0 9 -9 9 h-22 q-9 0 -9 -9 z" fill="#78884A" />
         <path d="M112 160 h34 v34 q0 9 -9 9 h-24 q-9 0 -9 -9 z" fill="#8D9E5A" />
-        <path d="M112 202 v-7 M121 203 v-7 M221 202 v-7 M230 203 v-7" className={styles.crease} />
+        <path d="M112 202 v-7 M121 203 v-7 M221 202 v-7 M230 203 v-7" {...CREASE} />
       </g>
 
       <g className={styles.head}>
         <path d="M142 160 C112 164 100 142 84 112" stroke="#8D9E5A" strokeWidth="32" strokeLinecap="round" fill="none" />
-        <path d="M91 146 q9 -1 16 -9 M102 158 q9 -3 13 -11 M82 131 q9 0 16 -7" className={styles.crease} />
+        <path d="M91 146 q9 -1 16 -9 M102 158 q9 -3 13 -11 M82 131 q9 0 16 -7" {...CREASE} />
         <path d="M32 98 C28 66 52 48 76 50 C104 52 114 74 108 96 C103 118 84 126 62 125 C46 124 34 116 32 98 Z" fill="#9CAD66" />
-        <path d="M39 111 q12 -6 24 -1" className={styles.mouth} />
-        <path d="M36 98 l2 3 M44 98 l-1 3" className={styles.crease} />
+        <path d="M39 111 q12 -6 24 -1" {...MOUTH} />
+        <path d="M36 98 l2 3 M44 98 l-1 3" {...CREASE} />
 
         <g>
           <circle cx="50" cy="80" r="11" fill="#FBFAF4" />
@@ -39,12 +52,12 @@ export default function Ibid({ mood = "idle", className = "" }) {
             <circle cx="80" cy="80" r="12.5" />
           </clipPath>
           <g clipPath="url(#ibid-eyes)">
-            <rect x="36" y="56" width="60" height="24" className={styles.lids} />
+            <rect x="36" y="56" width="60" height="24" fill="#84954F" className={styles.lids} />
           </g>
         </g>
-        <path d="M42 95 q8 5 16 0 M71 97 q9 5 18 0" className={styles.crease} />
-        <path d="M40 64 q9 -5 17 -1" className={styles.brow} />
-        <path d="M70 62 q10 -5 20 1" className={`${styles.brow} ${styles.browRight}`} />
+        <path d="M42 95 q8 5 16 0 M71 97 q9 5 18 0" {...CREASE} />
+        <path d="M40 64 q9 -5 17 -1" {...BROW} />
+        <path d="M70 62 q10 -5 20 1" {...BROW} className={styles.browRight} />
 
         <g fill="none" stroke="#1D1C1A" strokeWidth="2.6">
           <circle cx="50" cy="82" r="13.5" />
@@ -67,7 +80,7 @@ export default function Ibid({ mood = "idle", className = "" }) {
         <path d="M181 58 C184 90 178 118 184 146 L189 138 L194 146 C189 118 192 90 187 63 Z" fill="#E3B34C" />
       </g>
 
-      <g className={styles.zs}>
+      <g className={styles.zs} opacity="0">
         <text x="40" y="44" fontSize="20">z</text>
         <text x="24" y="28" fontSize="15">z</text>
       </g>
