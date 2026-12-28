@@ -366,6 +366,8 @@ export default function Home({ entry, isHome, progress, remark, origin }) {
 
             <p className={styles.disclaimer}>
               Disclaimer: {progress.done.toLocaleString("en-US")} words done.{" "}
+              {progress.onTheWay > 0 &&
+                `${progress.onTheWay.toLocaleString("en-US")} more on the way. Then just `}
               {progress.left.toLocaleString("en-US")} to go. He’s a tortoise.
               Manage your expectations.
             </p>
