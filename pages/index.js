@@ -396,6 +396,12 @@ export default function Home({ entry, isHome, progress, remark, origin }) {
 
         <footer className={styles.footer}>
           <p>Written by Ibid, who was only covering for a week.</p>
+          <p>
+            Key sounds from{" "}
+            <a href="https://keyb.himan.me" target="_blank" rel="noreferrer">
+              Keyb by @himanhacks
+            </a>
+          </p>
           <a
             href="https://github.com/Fynmn/definr"
             target="_blank"
