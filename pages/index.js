@@ -12,18 +12,21 @@ import styles from "../styles/Home.module.css";
 const HOME_WORD = "dictionary";
 const NAP_AFTER_MS = 45000;
 const SOUND_SETTING = "definr-key-sounds";
+const VISIT_COUNTED = "definr-visit-counted";
 const LETTERS = "abcdefghijklmnopqrstuvwxyz".split("");
 
 const cardPath = (word) => `/api/card?word=${encodeURIComponent(word)}`;
 // Counted here rather than on page load, so shared links and crawlers don't
-// count. If it fails, the lookup carries on without it.
-const countSearch = (word) =>
-  fetch("/api/search", {
+// count. If it fails, the page carries on without it.
+const count = (path, body) =>
+  fetch(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ word }),
+    body: JSON.stringify(body),
     keepalive: true,
   }).catch(() => {});
+const countSearch = (word) => count("/api/search", { word });
+const countClick = (button) => count("/api/click", { button });
 const wordHref = (word) => ({ pathname: "/", query: { word } });
 
 export async function getServerSideProps({ query, req }) {
@@ -77,6 +80,7 @@ function Entry({ entry, isHome }) {
   const [shareLabel, setShareLabel] = useState("Send this to someone");
 
   const share = async () => {
+    countClick("share");
     const url = `${window.location.origin}/?word=${encodeURIComponent(word)}`;
     const text = `${word}: ${(joke ? joke.senses : real)[0]}`;
     try {
@@ -123,7 +127,10 @@ function Entry({ entry, isHome }) {
           <button
             type="button"
             aria-expanded={showReal}
-            onClick={() => setShowReal(!showReal)}
+            onClick={() => {
+              countClick("real");
+              setShowReal(!showReal);
+            }}
           >
             {showReal ? "Put it away" : "Fine. The real definition"}
           </button>
@@ -133,7 +140,11 @@ function Entry({ entry, isHome }) {
             {shareLabel}
           </button>
         )}
-        <a href={cardPath(word)} download={`definr-${word}.png`}>
+        <a
+          href={cardPath(word)}
+          download={`definr-${word}.png`}
+          onClick={() => countClick("picture")}
+        >
           Save it as a picture
         </a>
       </div>
@@ -199,7 +210,19 @@ export default function Home({ entry, isHome, progress, remark, origin }) {
     setSound(saved !== "off");
   }, []);
 
+  // One visit per tab, however many words they look up or times they reload.
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(VISIT_COUNTED)) return;
+      sessionStorage.setItem(VISIT_COUNTED, "yes");
+    } catch {
+      // Storage is blocked, so a reload counts as another visit.
+    }
+    count("/api/visit", {});
+  }, []);
+
   const toggleSound = () => {
+    countClick("sound");
     setSound(!sound);
     try {
       localStorage.setItem(SOUND_SETTING, sound ? "off" : "on");
@@ -257,6 +280,7 @@ export default function Home({ entry, isHome, progress, remark, origin }) {
   };
 
   const poke = () => {
+    countClick("poke");
     const lines = ibidSays.poke;
     setInterjection(lines[Math.min(pokes, lines.length - 1)]);
     setPokes(pokes + 1);
@@ -372,6 +396,7 @@ export default function Home({ entry, isHome, progress, remark, origin }) {
               className={styles.random}
               href={{ pathname: "/", query: { random: 1, not: entry.word } }}
               prefetch={false}
+              onClick={() => countClick("random")}
             >
               Open the book anywhere
             </Link>
@@ -391,6 +416,7 @@ export default function Home({ entry, isHome, progress, remark, origin }) {
                 key={letter}
                 data-key={`Key${letter.toUpperCase()}`}
                 prefetch={false}
+                onClick={() => countClick("letter")}
                 href={{
                   pathname: "/",
                   query: { random: 1, letter, not: entry.word },
@@ -418,6 +444,7 @@ export default function Home({ entry, isHome, progress, remark, origin }) {
             href="https://github.com/Fynmn/definr"
             target="_blank"
             rel="noreferrer"
+            onClick={() => countClick("github")}
           >
             <FaGithub aria-hidden="true" /> Star it on GitHub, you amazing hooman
           </a>

@@ -1,5 +1,5 @@
 import { lookup, normalize } from "../../lib/dictionary";
-import { recordSearch } from "../../lib/searchStats";
+import { recordSearch } from "../../lib/stats";
 
 export const config = { api: { bodyParser: { sizeLimit: "1kb" } } };
 

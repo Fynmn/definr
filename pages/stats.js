@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import Head from "next/head";
-import { readStats } from "../lib/searchStats";
+import { readStats } from "../lib/stats";
 import styles from "../styles/Stats.module.css";
 
 const digest = (text) => createHash("sha256").update(text).digest();
@@ -44,16 +44,49 @@ export default function Stats({ allowed, stats }) {
         ) : !stats ? (
           <>
             <h1>Not counting</h1>
-            <p>No database is connected here, so searches aren’t recorded.</p>
+            <p>No database is connected here, so nothing is recorded.</p>
           </>
         ) : (
           <>
-            <h1>{format(stats.total)}</h1>
-            <p>
-              {stats.total === 1 ? "search" : "searches"} so far.{" "}
-              {format(stats.different)} different words found,{" "}
-              {format(stats.misses)} searches found nothing.
-            </p>
+            <h1>Stats</h1>
+            <table>
+              <caption>Totals</caption>
+              <tbody>
+                <tr>
+                  <th scope="row">Visits</th>
+                  <td>{format(stats.visits)}</td>
+                </tr>
+                <tr>
+                  <th scope="row">Searches</th>
+                  <td>{format(stats.total)}</td>
+                </tr>
+                <tr>
+                  <th scope="row">Different words found</th>
+                  <td>{format(stats.different)}</td>
+                </tr>
+                <tr>
+                  <th scope="row">Searches that found nothing</th>
+                  <td>{format(stats.misses)}</td>
+                </tr>
+              </tbody>
+            </table>
+            <table>
+              <caption>Button clicks</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Button</th>
+                  <th scope="col">Clicks</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stats.clicks.map(({ label, count }) => (
+                  <tr key={label}>
+                    <td>{label}</td>
+                    <td>{format(count)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
             {stats.top.length > 0 && (
               <table>
                 <caption>Most searched</caption>
